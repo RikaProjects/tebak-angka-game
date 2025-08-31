@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tebak Angka Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'shake': 'shake 0.5s ease-in-out',
+                        'tada': 'tada 1s ease-in-out',
+                    },
+                    keyframes: {
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '25%': { transform: 'translateX(-5px)' },
+                            '75%': { transform: 'translateX(5px)' },
+                        },
+                        tada: {
+                            '0%': { transform: 'scale(1)' },
+                            '10%, 20%': { transform: 'scale(0.9) rotate(-3deg)' },
+                            '30%, 50%, 70%, 90%': { transform: 'scale(1.1) rotate(3deg)' },
+                            '40%, 60%, 80%': { transform: 'scale(1.1) rotate(-3deg)' },
+                            '100%': { transform: 'scale(1) rotate(0)' },
+                        },
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .bg-gradient-game {
+                background: linear-gradient(135deg, #1a1c29 0%, #202336 50%, #2d325c 100%);
+            }
+            .number-input::-webkit-inner-spin-button, 
+            .number-input::-webkit-outer-spin-button { 
+                -webkit-appearance: none; 
+                margin: 0; 
+            }
+            .number-input {
+                -moz-appearance: textfield;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-game min-h-screen flex flex-col items-center justify-center p-4 font-sans">
+    <div class="flex-1 flex items-center justify-center">
+        <div id="root" class="w-full max-w-md"></div>
+    </div>
+    
+    <!-- Footer dengan hak cipta -->
+    <footer class="text-center text-gray-400 text-sm mt-8 py-4 w-full">
+        <p>© 2025 RikaProjects</p>
+    </footer>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const App = () => {
+            const [targetNumber, setTargetNumber] = useState(null);
+            const [guess, setGuess] = useState('');
+            const [message, setMessage] = useState('Ayo, tebak angka!');
+            const [attempts, setAttempts] = useState(0);
+            const [gameOver, setGameOver] = useState(false);
+            const [hintUsed, setHintUsed] = useState(false);
+            const [messageType, setMessageType] = useState('info');
+            const [animation, setAnimation] = useState('');
+
+            useEffect(() => {
+                resetGame();
+            }, []);
+
+            const resetGame = () => {
+                const newTarget = Math.floor(Math.random() * 100) + 1;
+                setTargetNumber(newTarget);
+                setGuess('');
+                setMessage('Tebak angka antara 1 dan 100.');
+                setAttempts(0);
+                setGameOver(false);
+                setHintUsed(false);
+                setMessageType('info');
+                setAnimation('animate-pulse');
+                setTimeout(() => setAnimation(''), 1500);
+            };
+
+            const handleInputChange = (e) => {
+                setGuess(e.target.value);
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (gameOver) return;
+
+                const parsedGuess = parseInt(guess, 10);
+
+                if (isNaN(parsedGuess) || parsedGuess < 1 || parsedGuess > 100) {
+                    setMessage('Masukkan angka yang valid antara 1 dan 100.');
+                    setMessageType('error');
+                    setAnimation('animate-shake');
+                    setTimeout(() => setAnimation(''), 500);
+                    return;
+                }
+
+                setAttempts(attempts + 1);
+
+                if (parsedGuess < targetNumber) {
+                    setMessage('Angka yang kamu tebak terlalu rendah!');
+                    setMessageType('error');
+                    setAnimation('animate-bounce');
+                    setTimeout(() => setAnimation(''), 500);
+                } else if (parsedGuess > targetNumber) {
+                    setMessage('Angka yang kamu tebak terlalu tinggi!');
+                    setMessageType('error');
+                    setAnimation('animate-bounce');
+                    setTimeout(() => setAnimation(''), 500);
+                } else {
+                    setMessage(`Kamu berhasil! Angkanya adalah ${targetNumber}. Kamu butuh ${attempts + 1} percobaan.`);
+                    setMessageType('success');
+                    setGameOver(true);
+                    setAnimation('animate-tada');
+                    setTimeout(() => setAnimation(''), 1000);
+                }
+
+                setGuess('');
+            };
+
+            const handleHint = () => {
+                if (hintUsed) return;
+                
+                setAttempts(attempts + 1);
+                setHintUsed(true);
+                
+                if (targetNumber % 2 === 0) {
+                    setMessage('Angka target adalah bilangan genap.');
+                } else {
+                    setMessage('Angka target adalah bilangan ganjil.');
+                }
+                setMessageType('hint');
+                setAnimation('animate-pulse');
+                setTimeout(() => setAnimation(''), 1000);
+            };
+
+            const getMessageColor = () => {
+                switch(messageType) {
+                    case 'success':
+                        return 'text-green-400 bg-green-900/30 p-3 rounded-lg';
+                    case 'error':
+                        return 'text-red-400 bg-red-900/30 p-3 rounded-lg';
+                    case 'hint':
+                        return 'text-yellow-400 bg-yellow-900/30 p-3 rounded-lg';
+                    default:
+                        return 'text-blue-400 bg-blue-900/30 p-3 rounded-lg';
+                }
+            };
+
+            return (
+                <div className="bg-[#202336] p-8 rounded-3xl shadow-2xl w-full text-center border border-purple-700 transform transition-all duration-300 hover:scale-[1.02]">
+                    <h1 className="text-4xl font-extrabold mb-4 bg-gradient-to-r from-green-400 to-blue-500 bg-clip-text text-transparent tracking-wider">Tebak Angka</h1>
+                    
+                    <div className={`mb-6 transition-all duration-500 ${getMessageColor()} ${animation} rounded-xl`}>
+                        <p className="text-lg font-medium">{message}</p>
+                    </div>
+                    
+                    {!gameOver ? (
+                        <form onSubmit={handleSubmit} className="flex flex-col items-center space-y-6">
+                            <input
+                                type="number"
+                                value={guess}
+                                onChange={handleInputChange}
+                                disabled={gameOver}
+                                className="number-input w-full px-5 py-4 text-center text-gray-900 text-2xl font-bold rounded-2xl border-4 border-purple-300 focus:outline-none focus:ring-4 focus:ring-purple-500/50 transition-all duration-300 bg-gradient-to-b from-white to-purple-100"
+                                placeholder="1-100"
+                                min="1"
+                                max="100"
+                            />
+                            <div className="flex w-full space-x-4">
+                                <button
+                                    type="submit"
+                                    className="flex-1 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-xl shadow-lg hover:from-green-600 hover:to-emerald-700 transition-all duration-300 transform hover:scale-105"
+                                >
+                                    Tebak
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleHint}
+                                    disabled={hintUsed}
+                                    className={`flex-1 px-6 py-3 font-bold rounded-xl shadow-lg transition-all duration-300 transform hover:scale-105 ${
+                                        hintUsed
+                                            ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
+                                            : 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white hover:from-blue-600 hover:to-indigo-700'
+                                    }`}
+                                >
+                                    Petunjuk
+                                </button>
+                            </div>
+                        </form>
+                    ) : (
+                        <button
+                            onClick={resetGame}
+                            className="w-full px-8 py-4 bg-gradient-to-r from-purple-500 to-pink-600 text-white font-bold rounded-xl shadow-lg hover:from-purple-600 hover:to-pink-700 transition-all duration-300 transform hover:scale-105"
+                        >
+                            Main Lagi
+                        </button>
+                    )}
+                    
+                    <div className="mt-8 p-3 bg-gray-800/50 rounded-xl">
+                        <p className="text-xl font-semibold text-gray-300">Percobaan: <span className="text-white">{attempts}</span></p>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
